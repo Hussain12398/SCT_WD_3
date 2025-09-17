@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic Tac Toe</title>
+<style>
+/* Basic reset */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html,body{height:100%}
+
+/* ✅ Dynamic animated background */
+body{
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+
+  /* Multi-color gradient that slowly moves */
+  background: linear-gradient(-45deg,
+              #40a2c0,
+              #367da3,
+              #193853,
+              #000000);
+  background-size: 400% 400%;
+  animation: gradientBG 20s ease infinite;
+
+  color: #e6f7ff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  min-height:100vh;
+}
+
+/* App container */
+.app{
+  width:100%;
+  max-width:760px;
+  background: linear-gradient(-45deg, rgb(36, 54, 54), rgb(59, 127, 145));
+  border-radius:16px;
+  padding:20px;
+  box-shadow: 0 10px 40px rgba(2,8,23,0.8);
+  animation: gradientBG 20s ease infinite;
+  border: 1px solid rgba(0, 0, 0, 0.575);
+}
+
+/* Header */
+header { text-align:center; margin-bottom:12px; }
+h1{
+  font-size:2.1rem;
+  letter-spacing:1px;
+  text-shadow: 0 0 12px rgba(0,240,255,0.14);
+}
+.tag {
+  font-size:0.95rem;
+  color: rgba(230,247,255,0.8);
+}
+
+/* Controls */
+.controls{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  justify-content:space-between;
+  margin:14px 0;
+  flex-wrap:wrap;
+}
+.modes { display:flex; gap:8px; }
+.mode{
+  padding:8px 14px;
+  border-radius:10px;
+  border:1px solid rgba(0,255,230,0.12);
+  background: rgba(255,255,255,0.02);
+  color: #bffcff;
+  cursor:pointer;
+  transition: all .18s ease;
+  font-weight:600;
+}
+.mode.active{
+  background: linear-gradient(90deg, rgba(0,255,200,0.12), rgba(0,160,255,0.06));
+  box-shadow: 0 6px 20px rgba(0,200,255,0.06);
+  transform: translateY(-2px);
+}
+
+.difficulty { display:flex; gap:8px; align-items:center; }
+.difficulty label { font-size:0.95rem; color: rgba(230,247,255,0.9); }
+select{
+  padding:6px 8px;
+  border-radius:8px;
+  background: rgba(0,0,0,0.45);
+  border:1px solid rgba(255,255,255,0.04);
+  color:#e6f7ff;
+}
+
+/* Scoreboard */
+.scoreboard{
+  display:flex;
+  gap:12px;
+  justify-content:center;
+  margin-bottom:14px;
+}
+.score{
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  padding:10px 16px;
+  border-radius:10px;
+  border:1px solid rgba(0,255,200,0.06);
+  min-width:90px;
+  text-align:center;
+}
+.score div:first-child{ font-size:0.9rem; color: rgba(230,247,255,0.8); }
+.score div:last-child{ font-size:1.2rem; font-weight:700; color:#bffcff; margin-top:6px; }
+
+/* Board */
+main { display:flex; flex-direction:column; align-items:center; gap:14px; }
+.board{
+  width:360px;
+  max-width:90vw;
+  height:360px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  padding:12px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,0.12));
+  border-radius:14px;
+  border:1px solid rgba(0,255,230,0.04);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.6), inset 0 2px 10px rgba(255,255,255,0.02);
+  transition: transform .12s ease;
+  user-select:none;
+}
+.cell{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width: 100px;        /* ✅ fixed width  */
+  height: 100px;
+  font-size:clamp(2rem, 6vw, 3rem);
+  border-radius:10px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border: 2px solid rgba(0,255,200,0.06);
+  cursor:pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  color: #dffcff;
+  font-weight:700;
+  position:relative;
+}
+.cell:hover{ transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,200,255,0.06); }
+
+/* X and O styles */
+.cell.x { color: rgb(0, 255, 255); text-shadow: 0 0 16px rgba(0,180,255,0.16); }
+.cell.o { color: #ffa362; text-shadow: 0 0 14px rgba(255,165,60,0.12); }
+
+/* winning glow (green) */
+@keyframes winGlow {
+  0% { box-shadow: 0 0 0px rgba(0,255,120,0.0), inset 0 0 0px rgba(0,255,120,0.0);}
+  50% { box-shadow: 0 0 26px rgba(0,255,120,0.22), inset 0 0 14px rgba(0,255,120,0.08);}
+  100% { box-shadow: 0 0 12px rgba(0,255,120,0.16), inset 0 0 6px rgba(0,255,120,0.06);}
+}
+.cell.win {
+  animation: winGlow 900ms ease-in-out infinite alternate;
+  border-color: rgb(0, 255, 119);
+}
+
+/* draw blink (red) — will run twice */
+@keyframes blinkRed {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,0,80,0)); border-color: rgba(255,0,80,0.0); }
+  25% { transform: scale(1.02); filter: drop-shadow(0 6px 24px rgba(255,0,80,0.12)); border-color: rgba(255, 62, 62, 0.781); }
+  50% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,0,80,0)); border-color: rgba(255, 0, 0, 0); }
+  75% { transform: scale(1.02); filter: drop-shadow(0 6px 24px rgba(255,0,80,0.12)); border-color: rgba(255, 59, 59, 0.8); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255,0,80,0)); border-color: rgba(255,0,80,0.0); }
+}
+.board.blink-red {
+  animation: blinkRed 700ms ease-in-out 2;
+}
+
+/* ✅ Keyframes for animated background */
+@keyframes gradientBG {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Message */
+.message{
+  padding:12px 18px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,0.04);
+  background: linear-gradient(90deg, rgba(0,255,200,0.04), rgba(0,160,255,0.02));
+  font-weight:700;
+  color:#eafff7;
+}
+
+/* Buttons */
+.btn{
+  padding:8px 12px;
+  border-radius:10px;
+  border:1px solid rgb(216, 247, 255);
+  background: rgb(80, 243, 255);
+  color:#000000;
+  cursor:pointer;
+}
+
+/* hidden helper */
+.hidden { display:none; }
+
+/* footer */
+.footer{
+  margin-top:12px;
+  text-align:center;
+  color: rgb(231, 231, 231);
+  font-size:0.85rem;
+}
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Tic Tac Toe</h1>
+    </header>
+
+    <section class="controls">
+      <div class="modes">
+        <button id="pvpBtn" class="mode active">Player vs Player</button>
+        <button id="pvcBtn" class="mode">Player vs Computer</button>
+      </div>
+
+      <div id="difficultyWrap" class="difficulty hidden">
+        <label for="difficulty">AI difficulty:</label>
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+
+      <div class="options">
+        <button id="restartBtn" class="btn">Restart</button>
+      </div>
+    </section>
+
+    <section id="scoreWrap" class="scoreboard hidden">
+      <div class="score">
+        <div>X Wins</div>
+        <div id="xScore">0</div>
+      </div>
+      <div class="score">
+        <div>Draws</div>
+        <div id="drawScore">0</div>
+      </div>
+      <div class="score">
+        <div>O Wins</div>
+        <div id="oScore">0</div>
+      </div>
+    </section>
+
+    <main id="gameWrap" class="hidden">
+      <div id="board" class="board" aria-label="Tic Tac Toe board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+      </div>
+
+      <div id="message" class="message hidden"></div>
+    </main>
+
+    <footer class="footer">choose a mode and start playing!</footer>
+  </div>
+
+<script>
+   // script.js
+const cells = Array.from(document.querySelectorAll('.cell'));
+const boardEl = document.getElementById('board');
+const messageEl = document.getElementById('message');
+
+const pvpBtn = document.getElementById('pvpBtn');
+const pvcBtn = document.getElementById('pvcBtn');
+const difficultyWrap = document.getElementById('difficultyWrap');
+const difficultySelect = document.getElementById('difficulty');
+const restartBtn = document.getElementById('restartBtn');
+
+const xScoreEl = document.getElementById('xScore');
+const oScoreEl = document.getElementById('oScore');
+const drawScoreEl = document.getElementById('drawScore');
+
+let board = Array(9).fill(null); // 'X', 'O', or null
+const WIN_COMBOS = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+let currentPlayer = 'X';
+let gameActive = false;
+let mode = 'pvp'; // or 'pvc'
+let aiLevel = 'medium';
+let scores = { X:0, O:0, D:0 };
+
+// initialize
+function init(){
+  attachEventListeners();
+  resetVisuals();
+  showMessage("Choose mode to start");
+}
+init();
+
+function attachEventListeners(){
+  pvpBtn.addEventListener('click', ()=>setMode('pvp'));
+  pvcBtn.addEventListener('click', ()=>setMode('pvc'));
+  difficultySelect.addEventListener('change', (e)=> aiLevel = e.target.value );
+  restartBtn.addEventListener('click', resetGame);
+  cells.forEach(cell => cell.addEventListener('click', onCellClick));
+}
+
+function setMode(m){
+  mode = m;
+  document.querySelectorAll('.mode').forEach(btn => btn.classList.remove('active'));
+  if(m === 'pvp'){
+    pvpBtn.classList.add('active');
+    difficultyWrap.classList.add('hidden');
+  } else {
+    pvcBtn.classList.add('active');
+    difficultyWrap.classList.remove('hidden');
+  }
+  document.getElementById('scoreWrap').classList.remove('hidden');
+  document.getElementById('gameWrap').classList.remove('hidden');
+  resetGame();
+  startGame();
+}
+
+function startGame(){
+  gameActive = true;
+  currentPlayer = 'X'; // X always starts
+  board.fill(null);
+  cells.forEach(c => {
+    c.classList.remove('x','o','win');
+    c.textContent = '';
+    c.style.pointerEvents = 'auto';
+  });
+  boardEl.classList.remove('blink-red');
+  hideMessage();
+  // If mode pvc and AI should move first (not requested but support if we want O to start), but we'll keep X starting.
+}
+
+function onCellClick(e){
+  if(!gameActive) return;
+  const idx = Number(e.currentTarget.dataset.index);
+  if(board[idx]) return; // occupied
+  playMove(idx, currentPlayer);
+  if(gameActive && mode==='pvc' && currentPlayer === 'O'){
+    // If we flip currentPlayer after playMove, in pvc we want AI as 'O', so we only call aiMove when now it's O's turn.
+    // handled inside playMove/flow below
+  }
+}
+
+function playMove(index, player){
+  // Place
+  board[index] = player;
+  const el = cells[index];
+  el.textContent = player;
+  el.classList.add(player === 'X' ? 'x' : 'o');
+  el.style.pointerEvents = 'none';
+
+  // Check win/draw
+  const winCombo = checkWin(board, player);
+  if(winCombo){
+    // highlight winning cells
+    winCombo.forEach(i => cells[i].classList.add('win'));
+    gameActive = false;
+    showMessage(`${player} Wins!`);
+    // update scores
+    scores[player] += 1;
+    updateScoreboard();
+    return;
+  }
+  if(isDraw(board)){
+    gameActive = false;
+    showMessage(`It's a Draw!`);
+    scores.D += 1;
+    updateScoreboard();
+    // blink red twice then reset
+    boardEl.classList.add('blink-red');
+    boardEl.addEventListener('animationend', onDrawAnimationEnd, { once: true });
+    return;
+  }
+
+  // continue
+  currentPlayer = (player === 'X') ? 'O' : 'X';
+
+  // If mode pvc and it's now AI's turn (we let AI be 'O')
+  if(mode === 'pvc' && currentPlayer === 'O' && gameActive){
+    // small delay for UX
+    setTimeout(() => {
+      aiMove();
+    }, 350);
+  }
+}
+
+function onDrawAnimationEnd(){
+  // The blink runs twice (CSS set to 2). After animation end, reset the game automatically.
+  boardEl.classList.remove('blink-red');
+  setTimeout(() => {
+    resetGame();
+    startGame();
+  }, 220); // small gap after blink
+}
+
+function checkWin(bd, player){
+  for(const combo of WIN_COMBOS){
+    const [a,b,c] = combo;
+    if(bd[a] === player && bd[b] === player && bd[c] === player){
+      return combo;
+    }
+  }
+  return null;
+}
+
+function isDraw(bd){
+  return bd.every(cell => cell !== null);
+}
+
+function aiMove(){
+  if(!gameActive) return;
+  let move;
+  if(aiLevel === 'easy'){
+    move = randomMove();
+  } else if(aiLevel === 'medium'){
+    move = mediumMove();
+  } else {
+    move = bestMoveMinimax();
+  }
+  if(typeof move === 'number'){
+    playMove(move, 'O');
+  }
+}
+
+function randomMove(){
+  const empties = board.map((v,i)=> v===null ? i : null).filter(v => v !== null);
+  if(empties.length === 0) return null;
+  return empties[Math.floor(Math.random() * empties.length)];
+}
+
+function mediumMove(){
+  // 1) If AI can win in one move -> play it
+  for(const idx of availableMoves(board)){
+    const copy = board.slice();
+    copy[idx] = 'O';
+    if(checkWin(copy, 'O')) return idx;
+  }
+  // 2) If player can win next -> block
+  for(const idx of availableMoves(board)){
+    const copy = board.slice();
+    copy[idx] = 'X';
+    if(checkWin(copy, 'X')) return idx;
+  }
+  // 3) Else random with slight bias for center/corners
+  const empties = availableMoves(board);
+  // pick center if available
+  if(empties.includes(4)) return 4;
+  // else prefer corners
+  const corners = empties.filter(i => [0,2,6,8].includes(i));
+  if(corners.length) return corners[Math.floor(Math.random()*corners.length)];
+  // fallback random
+  return empties[Math.floor(Math.random()*empties.length)];
+}
+
+function availableMoves(bd){
+  return bd.map((v,i)=> v===null ? i : null).filter(v => v !== null);
+}
+
+// Minimax implementation for 'hard' (AI = 'O', human = 'X')
+function bestMoveMinimax(){
+  // If board empty, choose a random corner for speed
+  if(availableMoves(board).length === 9){
+    return [0,2,6,8][Math.floor(Math.random()*4)];
+  }
+
+  let bestScore = -Infinity;
+  let move = null;
+  for(const idx of availableMoves(board)){
+    board[idx] = 'O';
+    const score = minimax(board, 0, false);
+    board[idx] = null;
+    if(score > bestScore){
+      bestScore = score;
+      move = idx;
+    }
+  }
+  return move;
+}
+
+function minimax(bd, depth, isMaximizing){
+  // Terminal checks
+  if(checkWin(bd, 'O')) return 10 - depth; // prefer fast wins
+  if(checkWin(bd, 'X')) return depth - 10; // prefer delaying loss
+  if(isDraw(bd)) return 0;
+
+  if(isMaximizing){
+    let best = -Infinity;
+    for(const idx of availableMoves(bd)){
+      bd[idx] = 'O';
+      const val = minimax(bd, depth+1, false);
+      bd[idx] = null;
+      best = Math.max(best, val);
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for(const idx of availableMoves(bd)){
+      bd[idx] = 'X';
+      const val = minimax(bd, depth+1, true);
+      bd[idx] = null;
+      best = Math.min(best, val);
+    }
+    return best;
+  }
+}
+
+/* UI helpers */
+function updateScoreboard(){
+  xScoreEl.textContent = scores.X;
+  oScoreEl.textContent = scores.O;
+  drawScoreEl.textContent = scores.D;
+}
+
+function resetGame(){
+  board.fill(null);
+  cells.forEach(c => {
+    c.textContent = '';
+    c.classList.remove('x','o','win');
+    c.style.pointerEvents = 'auto';
+  });
+  gameActive = false;
+  hideMessage();
+    startGame();
+}
+
+function resetVisuals(){
+  boardEl.classList.remove('blink-red');
+  hideMessage();
+}
+
+function showMessage(txt){
+  messageEl.textContent = txt;
+  messageEl.classList.remove('hidden');
+}
+function hideMessage(){
+  messageEl.textContent = '';
+  messageEl.classList.add('hidden');
+}
+
+</script>
+</body>
+</html>
